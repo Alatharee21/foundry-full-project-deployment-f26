@@ -6,6 +6,7 @@ contract RasheedFPD {
 
     fallback() external payable {}
 
+    //Status
     enum Role {
         Member,
         Admin
@@ -13,22 +14,20 @@ contract RasheedFPD {
 
     //state variable
     uint256 public nextTokenId;
+    uint256 public totalSupply;
+    uint256 public decimals;
     string public name;
     string public symbol;
-    uint256 public decimals;
+    string public nameNFT = "EnthuNFT";
+    string public symbolNFT = "ETU";
     address public owner;
 
-    //state*private
-    uint256 private _totalSupply;
-    string private Name = "EnthuNFT";
-    string private Symbol = "ETU";
-
     //mappings
-    mapping(address => uint256) private balances;
-    mapping(address => mapping(address => uint256)) private allowances;
+    mapping(address => uint256) public balances;
+    mapping(address => mapping(address => uint256)) public allowances;
     mapping(address => Role) public roles;
-    mapping(uint256 => address) private owners;
-    mapping(uint256 => string) private tokenURIs;
+    mapping(uint256 => address) public owners;
+    mapping(uint256 => string) public tokenURIs;
 
     //Constructor - to be declared before deployment
     constructor(uint256 initialSupply) {
@@ -38,16 +37,30 @@ contract RasheedFPD {
         owner = msg.sender;
 
         balances[msg.sender] = initialSupply;
-        //_totalSupply = 5000000;
+        totalSupply = initialSupply;
     }
+
+    //errors
+    error InsufficientBalance();
+    error InsufficientFund();
+    error InvalidAddress();
+    error invalidAmount();
+    error AllowanceExceeded();
+    error notAdmin();
+    error dontHavePermission();
+    error transactionFailed();
 
     //modifiers
     modifier onlyAdmin() {
-        require(msg.sender == owner, notAdmin());
+        if (msg.sender != owner && roles[msg.sender] != Role.Admin) {
+            revert notAdmin();
+        }
         _;
     }
     modifier onlyOwner() {
-        require(msg.sender == owner, dontHavePermission());
+        if (msg.sender != owner) {
+            revert dontHavePermission();
+        }
         _;
     }
 
@@ -60,26 +73,18 @@ contract RasheedFPD {
         uint256 value
     );
 
-    //errors
-    error InsufficientBalance();
-    error InsufficientFund();
-    error InvalidAddress();
-    error AllowanceExceeded();
-    error notAdmin();
-    error dontHavePermission();
-
     //functions
-    function totalSupply() public view returns (uint256) {
-        return _totalSupply;
-    }
-
     function balanceOf(address account) public view returns (uint256) {
         return balances[account];
     }
 
     function transfer(address to, uint256 amount) public returns (bool) {
-        require(balances[msg.sender] >= amount, InsufficientBalance());
-        require(to != address(0), InvalidAddress());
+        if (to == address(0)) {
+            revert InvalidAddress();
+        }
+        if (balances[msg.sender] < amount) {
+            revert InsufficientBalance();
+        }
 
         balances[msg.sender] -= amount;
         balances[to] += amount;
@@ -121,18 +126,8 @@ contract RasheedFPD {
         return true;
     }
 
-    function increaseAllowance(
-        address spender,
-        uint256 addedValue
-    ) public returns (bool) {}
-
-    function decreaseAllowance(
-        address spender,
-        uint256 subtractedValue
-    ) public returns (bool) {}
-
     function mint(address to, uint256 amount) public onlyAdmin {
-        _totalSupply += amount;
+        totalSupply += amount;
 
         balances[to] += amount;
 
@@ -142,7 +137,7 @@ contract RasheedFPD {
     function burn(address to, uint256 amount) public onlyAdmin {
         require(balances[msg.sender] >= amount, InsufficientFund());
 
-        _totalSupply -= amount;
+        totalSupply -= amount;
 
         balances[to] -= amount;
 
@@ -150,7 +145,7 @@ contract RasheedFPD {
     }
 
     function Deposit() public payable {
-        require(msg.value > 0, "Invalid Amount");
+        require(msg.value > 0, invalidAmount());
 
         balances[msg.sender] += msg.value;
     }
@@ -160,13 +155,13 @@ contract RasheedFPD {
     }
 
     function Withdraw(uint256 amount) public payable {
-        require(msg.value < 0, "Invalid Amount");
-        require(roles[msg.sender] == Role.Admin, "Not An Admin");
+        require(amount <= balances[msg.sender], invalidAmount());
+        require(roles[msg.sender] == Role.Admin, notAdmin());
 
-        balances[msg.sender] -= msg.value;
+        balances[msg.sender] -= amount;
 
         (bool success, ) = payable(msg.sender).call{value: amount}("");
-        require(success, "Transaction failed");
+        require(success, transactionFailed());
     }
 
     function tokenURI(uint256 tokenId) external view returns (string memory) {

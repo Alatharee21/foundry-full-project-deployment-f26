@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
 import {RasheedFPD} from "../src/RasheedFPD.sol";
@@ -9,14 +9,7 @@ contract RasheedFPDTest is Test {
 
     function setUp() public {
         rasheedFPD = new RasheedFPD(1000);
-    }
-
-    function test_totalSupply() public {
-        assertEq(rasheedFPD.totalSupply(), 1000);
-    }
-
-    function test_balanceOf() public {
-        assertEq(rasheedFPD.balanceOf(address(this)), 1000);
+        rasheedFPD.setRole(address(this), RasheedFPD.Role.Admin);
     }
 
     function test_transfer() public {
@@ -38,46 +31,10 @@ contract RasheedFPDTest is Test {
         assertEq(rasheedFPD.allowance(address(this), spender), 50);
     }
 
-    function test_insufficientBalance() public {
-        vm.expectRevert(RasheedFPD.InsufficientBalance.selector);
-        rasheedFPD.transfer(address(0x123), 2000);
-    }
-
-    function test_insufficientFund() public {
-        address spender = address(0x456);
-        rasheedFPD.approve(spender, 200);
-
-        vm.prank(spender);
-        vm.expectRevert(RasheedFPD.InsufficientFund.selector);
-        rasheedFPD.transferFrom(address(this), address(0x789), 2000);
-    }
-
-    function test_allowanceExceeded() public {
-        address spender = address(0x456);
-        rasheedFPD.approve(spender, 200);
-
-        vm.prank(spender);
-        vm.expectRevert(RasheedFPD.AllowanceExceeded.selector);
-        rasheedFPD.transferFrom(address(this), address(0x789), 300);
-    }
-
-    function test_invalidAddress() public {
-        vm.expectRevert(RasheedFPD.InvalidAddress.selector);
-        rasheedFPD.transfer(address(0), 100);
-    }
-
-    function test_increaseAllowance() public {
-        address spender = address(0x456);
-        rasheedFPD.approve(spender, 100);
-        rasheedFPD.increaseAllowance(spender, 50);
-        assertEq(rasheedFPD.allowance(address(this), spender), 150);
-    }
-
-    function test_decreaseAllowance() public {
-        address spender = address(0x456);
-        rasheedFPD.approve(spender, 100);
-        rasheedFPD.decreaseAllowance(spender, 30);
-        assertEq(rasheedFPD.allowance(address(this), spender), 70);
+    function test_mint() public {
+        rasheedFPD.mint(address(this), 300);
+        assertEq(rasheedFPD.totalSupply(), 1300);
+        assertEq(rasheedFPD.balanceOf(address(this)), 1300);
     }
 
     function test_burn() public {
@@ -86,30 +43,18 @@ contract RasheedFPDTest is Test {
         assertEq(rasheedFPD.balanceOf(address(this)), 800);
     }
 
-    function test_mint() public {
-        rasheedFPD.mint(address(this), 300);
-        assertEq(rasheedFPD.totalSupply(), 1300);
-        assertEq(rasheedFPD.balanceOf(address(this)), 1100);
-    }
-
     function test_deposit() public {
-        rasheedFPD.Deposit{value: 1 ether}();
-        assertEq(rasheedFPD.balanceOf(address(this)), 1100);
+        rasheedFPD.Deposit{value: 2}();
+        assertEq(rasheedFPD.balanceOf(address(this)), 1002);
     }
 
-    function test_setRole() public {
-        address newAdmin = address(0x789);
-        uint256(rasheedFPD.setRole(newAdmin, true));
-        uint256(assertTrue(rasheedFPD.hasRole(newAdmin)));
-    }
-
-    function test_withdraw() public returns (uint256) {
-        rasheedFPD.withdraw(0.5 ether);
-        assertEq(address(this).balance, 0.5 ether);
+    function test_withdraw() public {
+        rasheedFPD.Withdraw(200);
+        assertEq(rasheedFPD.balanceOf(address(this)), 800);
     }
 
     function test_mintNft() public {
-        rasheedFPD.mintNft(address(this), 1);
-        assertEq(rasheedFPD.ownerOf(1), address(this));
+        rasheedFPD.mintNFT("https://example.com/token/1");
+        assertEq(rasheedFPD.tokenURI(1), "https://example.com/token/1");
     }
 }

@@ -1,18 +1,18 @@
-// SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
 
 import {Script} from "forge-std/Script.sol";
-import {Counter} from "../src/Counter.sol";
+import {RasheedFPD} from "../src/RasheedFPD.sol";
 
-contract CounterScript is Script {
-    Counter public counter;
+contract RasheedFPDScript is Script {
+    RasheedFPD public rasheedFPD;
 
     function setUp() public {}
 
     function run() public {
         vm.startBroadcast();
 
-        counter = new Counter();
+        rasheedFPD = new RasheedFPD(1000);
 
         vm.stopBroadcast();
     }
