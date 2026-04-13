@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
-import {RasheedFPD} from "../src/RasheedFPD.sol";
+import {RasheedFPD} from "../../src/RasheedFPD.sol";
 
 contract RasheedFPDTest is Test {
     RasheedFPD public rasheedFPD;
